@@ -32,6 +32,13 @@ const cardForm = ref({
 })
 
 const formErrors = ref<Record<string, string>>({})
+const promoCode = ref('')
+function applyPromo() {
+  if (promoCode.value.trim()) {
+    cartStore.applyCoupon(promoCode.value)
+    promoCode.value = ''
+  }
+}
 
 function formatCurrency(value: number) {
   return new Intl.NumberFormat('pt-BR', {
@@ -493,11 +500,43 @@ async function handlePlaceOrder() {
             <span>Subtotal</span>
             <span class="text-white font-medium">{{ formatCurrency(cartStore.cartSubtotal) }}</span>
           </div>
+          
+          <!-- Desconto do Cupom -->
+          <div v-if="cartStore.appliedCoupon" class="flex justify-between text-emerald-400 font-medium">
+            <span class="flex items-center gap-1">
+              Cupom ({{ cartStore.appliedCoupon.code }})
+              <button type="button" @click="cartStore.removeCoupon()" class="text-[10px] text-zinc-500 hover:text-rose-400 cursor-pointer underline">Remover</button>
+            </span>
+            <span>- {{ formatCurrency(cartStore.couponDiscount) }}</span>
+          </div>
+
           <div class="flex justify-between">
             <span>Frete</span>
             <span v-if="cartStore.shippingPrice === 0" class="text-emerald-400 font-bold uppercase text-[10px]">Grátis</span>
             <span v-else class="text-white font-medium">{{ formatCurrency(cartStore.shippingPrice) }}</span>
           </div>
+          
+          <!-- Input de Cupom no Checkout -->
+          <div class="border-t border-zinc-900 pt-3 mt-1">
+            <div v-if="!cartStore.appliedCoupon" class="flex gap-2">
+              <input
+                type="text"
+                v-model="promoCode"
+                placeholder="Cupom"
+                class="flex-1 bg-zinc-900 border border-zinc-800 rounded-lg px-2 py-1.5 text-xs text-zinc-100 placeholder-zinc-550 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                @keyup.enter="applyPromo"
+              />
+              <button
+                type="button"
+                @click="applyPromo"
+                class="bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg px-2.5 py-1.5 text-xs font-bold transition cursor-pointer"
+              >
+                Aplicar
+              </button>
+            </div>
+            <p v-if="!cartStore.appliedCoupon" class="text-[9px] text-zinc-500 mt-1">Experimente: EMPORIA10, SUPER50 ou FRETEGRATIS</p>
+          </div>
+
           <div class="flex justify-between border-t border-zinc-900 pt-2.5 text-sm font-bold text-white">
             <span>Total a Pagar</span>
             <span class="text-indigo-400 text-base">{{ formatCurrency(cartStore.cartTotal) }}</span>

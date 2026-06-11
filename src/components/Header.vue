@@ -2,12 +2,14 @@
 import { useCartStore } from '../stores/cart'
 import { useProductStore } from '../stores/products'
 import { useAuthStore } from '../stores/auth'
+import { useWishlistStore } from '../stores/wishlist'
 import { useRouter, useRoute } from 'vue-router'
 import { ref } from 'vue'
 
 const cartStore = useCartStore()
 const productStore = useProductStore()
 const authStore = useAuthStore()
+const wishlistStore = useWishlistStore()
 const router = useRouter()
 const route = useRoute()
 
@@ -80,6 +82,23 @@ function handleSearch(e: Event) {
 
       <!-- Ações (Carrinho, Perfil, Mobile Menu) -->
       <div class="flex items-center gap-4">
+        <!-- Favoritos -->
+        <button
+          @click="navigateHome('Favoritos')"
+          class="relative p-2 text-zinc-400 hover:text-white rounded-xl bg-zinc-900/30 border border-zinc-800 hover:border-zinc-700 transition cursor-pointer"
+          aria-label="Favoritos"
+        >
+          <svg class="h-5 w-5" :class="productStore.selectedCategory === 'Favoritos' && route.path === '/' ? 'fill-current text-rose-500' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+          </svg>
+          <span
+            v-if="wishlistStore.wishlistCount > 0"
+            class="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white ring-2 ring-zinc-950"
+          >
+            {{ wishlistStore.wishlistCount }}
+          </span>
+        </button>
+
         <!-- Carrinho -->
         <button
           @click="cartStore.toggleCart"

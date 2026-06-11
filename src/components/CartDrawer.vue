@@ -1,15 +1,26 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useCartStore } from '../stores/cart'
 import { useRouter } from 'vue-router'
 
 const cartStore = useCartStore()
 const router = useRouter()
 
+const promoCode = ref('')
+const showPromoInput = ref(false)
+
 function formatCurrency(value: number) {
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL'
   }).format(value)
+}
+
+function applyPromo() {
+  if (promoCode.value.trim()) {
+    cartStore.applyCoupon(promoCode.value)
+    promoCode.value = ''
+  }
 }
 
 function handleCheckout() {
@@ -147,6 +158,16 @@ function handleCheckout() {
           <span>Subtotal</span>
           <span class="text-white font-medium">{{ formatCurrency(cartStore.cartSubtotal) }}</span>
         </div>
+        
+        <!-- Desconto do Cupom -->
+        <div v-if="cartStore.appliedCoupon" class="flex justify-between text-emerald-400 font-medium">
+          <span class="flex items-center gap-1">
+            Cupom ({{ cartStore.appliedCoupon.code }})
+            <button @click="cartStore.removeCoupon()" class="text-[10px] text-zinc-500 hover:text-rose-400 cursor-pointer underline">Remover</button>
+          </span>
+          <span>- {{ formatCurrency(cartStore.couponDiscount) }}</span>
+        </div>
+
         <div class="flex justify-between">
           <span>Frete</span>
           <span v-if="cartStore.shippingPrice === 0" class="text-emerald-400 font-semibold uppercase text-xs tracking-wider">Grátis</span>
@@ -155,6 +176,36 @@ function handleCheckout() {
         <p v-if="cartStore.shippingPrice > 0" class="text-[10px] text-zinc-500 text-right">
           Adicione mais {{ formatCurrency(300 - cartStore.cartSubtotal) }} para ganhar Frete Grátis!
         </p>
+      </div>
+
+      <!-- Formulário de Cupom de Desconto -->
+      <div class="border-t border-zinc-900 pt-3">
+        <button 
+          v-if="!showPromoInput && !cartStore.appliedCoupon"
+          @click="showPromoInput = true"
+          class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition cursor-pointer flex items-center gap-1"
+        >
+          Possui cupom de desconto?
+        </button>
+        
+        <div v-if="showPromoInput && !cartStore.appliedCoupon" class="space-y-2">
+          <div class="flex gap-2">
+            <input
+              type="text"
+              v-model="promoCode"
+              placeholder="Código do cupom (ex: EMPORIA10)"
+              class="flex-1 bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              @keyup.enter="applyPromo"
+            />
+            <button
+              @click="applyPromo"
+              class="bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer"
+            >
+              Aplicar
+            </button>
+          </div>
+          <p class="text-[9px] text-zinc-500">Dica: use EMPORIA10 (10% off), SUPER50 (R$50 off) ou FRETEGRATIS.</p>
+        </div>
       </div>
 
       <div class="border-t border-zinc-900 pt-4 flex justify-between text-base font-bold text-white">

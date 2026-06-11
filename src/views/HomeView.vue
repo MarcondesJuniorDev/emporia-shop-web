@@ -1,14 +1,27 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, computed } from 'vue'
 import { useProductStore } from '../stores/products'
 import { useCartStore } from '../stores/cart'
+import { useWishlistStore } from '../stores/wishlist'
 
 const productStore = useProductStore()
 const cartStore = useCartStore()
+const wishlistStore = useWishlistStore()
 
 onMounted(() => {
   productStore.fetchCategories()
   productStore.fetchProducts()
+})
+
+const categoriesWithFavorites = computed(() => {
+  return [...productStore.categories, 'Favoritos']
+})
+
+const displayedProducts = computed(() => {
+  if (productStore.selectedCategory === 'Favoritos') {
+    return wishlistStore.items
+  }
+  return productStore.products
 })
 
 function formatCurrency(value: number) {
@@ -68,14 +81,14 @@ function clearFilters() {
         <div>
           <h3 class="text-2xl font-bold text-white tracking-tight">Catálogo de Produtos</h3>
           <p class="text-sm text-zinc-500 mt-1">
-            Exibindo {{ productStore.products.length }} itens em <span class="text-indigo-400 font-medium">{{ productStore.selectedCategory }}</span>
+            Exibindo {{ displayedProducts.length }} itens em <span class="text-indigo-400 font-medium">{{ productStore.selectedCategory }}</span>
           </p>
         </div>
 
         <!-- Filtros Rápidos (Visíveis em Desktop/Mobile) -->
         <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
           <button
-            v-for="cat in productStore.categories"
+            v-for="cat in categoriesWithFavorites"
             :key="cat"
             @click="productStore.selectedCategory = cat"
             class="whitespace-nowrap px-3.5 py-1.5 text-xs font-semibold rounded-full border transition cursor-pointer"
@@ -99,12 +112,14 @@ function clearFilters() {
       </div>
 
       <!-- EMPTY STATE -->
-      <div v-else-if="productStore.products.length === 0" class="text-center py-20 rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/20 backdrop-blur-sm">
+      <div v-else-if="displayedProducts.length === 0" class="text-center py-20 rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/20 backdrop-blur-sm">
         <svg class="mx-auto h-12 w-12 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
         <h3 class="mt-4 text-lg font-medium text-white">Nenhum produto encontrado</h3>
-        <p class="mt-2 text-sm text-zinc-500">Tente ajustar seus termos de busca ou mudar a categoria selecionada.</p>
+        <p class="mt-2 text-sm text-zinc-500">
+          {{ productStore.selectedCategory === 'Favoritos' ? 'Sua lista de desejos está vazia. Adicione itens aos favoritos clicando no ícone de coração.' : 'Tente ajustar seus termos de busca ou mudar a categoria selecionada.' }}
+        </p>
         <button
           @click="clearFilters"
           class="mt-6 inline-flex items-center justify-center rounded-xl bg-zinc-800 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-700 transition cursor-pointer"
@@ -114,17 +129,30 @@ function clearFilters() {
       </div>
 
       <!-- GRID DE PRODUTOS -->
-      <div v-else class="grid grid-cols-1 gap-y-10 gap-x-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div v-else class="grid grid-cols-1 gap-y-10 gap-x-6 sm:grid-cols-2 lg:grid-cols-4 animate-fade-in">
         <div
-          v-for="product in productStore.products"
+          v-for="product in displayedProducts"
           :key="product.id"
           class="group relative flex flex-col overflow-hidden rounded-2xl border border-zinc-900 bg-zinc-950/40 p-4 transition-all duration-300 hover:border-zinc-800 hover:bg-zinc-900/20 hover:shadow-[0_8px_30px_rgb(0,0,0,0.4)]"
         >
-          <!-- Imagem e Tag -->
+          <!-- Imagem, Tag e Favoritos -->
           <div class="relative aspect-square w-full overflow-hidden rounded-xl bg-zinc-900">
             <span v-if="product.featured" class="absolute top-2 left-2 z-10 rounded-md bg-indigo-600 px-2 py-1 text-[10px] font-bold text-white tracking-wider uppercase">
               Destaque
             </span>
+            
+            <!-- Favoritar -->
+            <button
+              @click.stop="wishlistStore.toggleWishlist(product)"
+              class="absolute top-2 right-2 z-10 rounded-full bg-zinc-950/60 p-2 text-zinc-400 hover:text-rose-500 transition-all duration-200 cursor-pointer"
+              :class="wishlistStore.isInWishlist(product.id) ? 'text-rose-500 hover:text-rose-600' : 'text-zinc-400 hover:text-white'"
+              :title="wishlistStore.isInWishlist(product.id) ? 'Remover dos favoritos' : 'Favoritar'"
+            >
+              <svg class="h-4 w-4" :class="wishlistStore.isInWishlist(product.id) ? 'fill-current' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+              </svg>
+            </button>
+
             <img
               :src="product.image"
               :alt="product.name"

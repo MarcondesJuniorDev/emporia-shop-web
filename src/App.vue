@@ -2,10 +2,14 @@
 import { RouterView } from 'vue-router'
 import Header from './components/Header.vue'
 import CartDrawer from './components/CartDrawer.vue'
+import ToastContainer from './components/ToastContainer.vue'
 </script>
 
 <template>
   <div class="flex min-h-screen flex-col bg-zinc-950 text-zinc-100 antialiased selection:bg-indigo-500 selection:text-white">
+    <!-- Notificações Toast Globais -->
+    <ToastContainer />
+
     <!-- Header Global -->
     <Header />
 
