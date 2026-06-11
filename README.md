@@ -1,54 +1,103 @@
-# emporia-shop-web
+# 🎨 Emporia Shop Web (Front-end)
 
-This template should help get you started developing with Vue 3 in Vite.
+O frontend do **Emporia Shop** é uma aplicação Single Page (SPA) moderna, responsiva e de alta performance, projetada com foco em experiência do usuário premium e interfaces dinâmicas.
 
-## Recommended IDE Setup
+---
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+## 🛠️ Tecnologias Utilizadas
 
-## Recommended Browser Setup
+*   **Core:** Vue 3 (Composition API / `<script setup>`)
+*   **Gerenciamento de Estado:** Pinia (arquitetura limpa para lojas globais de carrinho, autenticação, favoritos e notificações)
+*   **Roteamento:** Vue Router (navegação fluida entre páginas internas)
+*   **Estilização:** Tailwind CSS 4 (utilitários ultra velozes e customização premium)
+*   **Build/Bundler:** Vite 8 (desenvolvimento instantâneo)
+*   **Qualidade e Tipagem:** TypeScript 6 / ESLint / Oxlint (análise estática ultrarrápida)
+*   **Testes:** Vitest (suite de testes de unidade das stores do Pinia)
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+---
 
-## Type Support for `.vue` Imports in TS
+## ✨ Funcionalidades Premium da Interface
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+1.  **Aparência Moderna:** Design dark-mode com glassmorphism (efeito vidro desfocado), gradientes vibrantes no gradiente `EMPORIA`, efeitos de hover interativos e micro-animações nas transições de página e ações.
+2.  **Catálogo Dinâmico:** Filtro rápido por categoria, busca textual em tempo real, ordenação por preço/relevância/avaliação e controle deslizante de preço máximo (tudo processado de forma reativa).
+3.  **Carrinho e Lista de Desejos (Wishlist):**
+    *   Carrinho lateral deslizante dinâmico com controle de quantidade em tempo real.
+    *   Sistema de favoritos interligado à aba exclusiva do catálogo.
+    *   Simulação dinâmica e cálculo automático de cupons (`EMPORIA10`, `SUPER50`, `FRETEGRATIS`).
+4.  **Autenticação e Sessão:** Tela de perfil elegante com toggle instantâneo entre **Login** (E-mail + Senha) e **Cadastro** (Nome, E-mail + Senha). Token JWT persistido com suporte a auto-login se a página for recarregada.
+5.  **Checkout em 3 Passos:** Fluxo guiado para preenchimento de endereço, método de pagamento (Pix com timer simulado em tempo real e aprovação automática programada) e revisão final do pedido.
+6.  **Painel de Administração:** Acesso ao CRUD administrativo (/admin) para gerenciar o catálogo ativo.
 
-## Customize configuration
+---
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+## ⚙️ Variáveis de Ambiente
 
-## Project Setup
+O front-end suporta dois modos de execução controlados por variáveis de ambiente no arquivo `.env`:
 
-```sh
-npm install
+*   **Modo Integrado (Real):** Faz requisições HTTP reais para o back-end Laravel em execução.
+*   **Modo Simulado (Mock):** Roda offline salvando os dados e catálogo localmente no `localStorage` do navegador (excelente para demonstrações e testes estáticos rápidos).
+
+### Exemplo de Configuração (`.env`)
+```env
+# URL do Back-end real local (Laravel artisan serve)
+VITE_API_URL=http://localhost:8000/api
+
+# Defina como false para conectar no back-end real, ou true para modo estático mock
+VITE_MOCK_ENABLED=false
 ```
 
-### Compile and Hot-Reload for Development
+---
 
-```sh
-npm run dev
-```
+## 🚀 Instalação e Execução
 
-### Type-Check, Compile and Minify for Production
+### Pré-requisitos
+*   Node.js 20.19.0 ou superior (ou versão >= 22.12.0)
+*   NPM instalado
 
-```sh
-npm run build
-```
+### Passos para Configuração
 
-### Run Unit Tests with [Vitest](https://vitest.dev/)
+1.  **Instalar Dependências:**
+    ```bash
+    npm install
+    ```
 
-```sh
+2.  **Configurar Variáveis de Ambiente:**
+    ```bash
+    cp .env.example .env
+    ```
+    *Ajuste a variável `VITE_MOCK_ENABLED=false` para habilitar a integração com o back-end real.*
+
+3.  **Iniciar o Servidor de Desenvolvimento:**
+    ```bash
+    npm run dev
+    ```
+    *Abra o navegador no endereço exibido no console (geralmente `http://localhost:5173`).*
+
+4.  **Compilar para Produção:**
+    ```bash
+    npm run build
+    ```
+
+---
+
+## 🧪 Rodando os Testes Automatizados
+
+A suite contém testes focados na lógica reativa das stores do Pinia (cálculos de subtotal, limites de estoque, regras de cupom, controle de sessões e login/logout).
+
+Para rodar os testes de unidade:
+```bash
 npm run test:unit
 ```
 
-### Lint with [ESLint](https://eslint.org/)
+---
 
-```sh
+## 🧹 Linter e Verificação de Tipos
+
+Para garantir a limpeza do código e ausência de problemas TypeScript:
+```bash
+# Analisar e corrigir regras de formatação/eslint
 npm run lint
+
+# Verificar integridade de tipos typescript
+npm run type-check
 ```
