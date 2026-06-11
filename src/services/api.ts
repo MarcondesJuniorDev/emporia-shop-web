@@ -1,6 +1,6 @@
 import type { Product, Order, CartItem } from '../types';
 
-const MOCK_PRODUCTS: Product[] = [
+const INITIAL_PRODUCTS: Product[] = [
   {
     id: 'prod-1',
     name: 'AeroBuds Pro Max',
@@ -101,40 +101,77 @@ const MOCK_PRODUCTS: Product[] = [
   }
 ];
 
-const LATENCY = 400; // milissegundos para simulação de carregamento
+const LOCAL_STORAGE_KEY = 'emporia_mock_products';
 
+// Carrega os produtos da persistência local
+function loadProducts(): Product[] {
+  const data = localStorage.getItem(LOCAL_STORAGE_KEY);
+  if (data) {
+    try {
+      return JSON.parse(data);
+    } catch (e) {
+      console.error('Erro ao ler produtos do localStorage:', e);
+    }
+  }
+  // Se for a primeira vez, inicializa o localStorage com a lista inicial
+  localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(INITIAL_PRODUCTS));
+  return [...INITIAL_PRODUCTS];
+}
+
+let mockProducts: Product[] = loadProducts();
+
+function saveProducts() {
+  localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(mockProducts));
+}
+
+const LATENCY = 400; // milissegundos para simulação de carregamento
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export const api = {
   async getProducts(category?: string, search?: string): Promise<Product[]> {
     await delay(LATENCY);
-    let products = [...MOCK_PRODUCTS];
+    let list = [...mockProducts];
     
     if (category && category !== 'Todos') {
-      products = products.filter(p => p.category.toLowerCase() === category.toLowerCase());
+      list = list.filter(p => p.category.toLowerCase() === category.toLowerCase());
     }
     
     if (search) {
       const searchLower = search.toLowerCase();
-      products = products.filter(p => 
+      list = list.filter(p => 
         p.name.toLowerCase().includes(searchLower) || 
         p.description.toLowerCase().includes(searchLower)
       );
     }
     
-    return products;
+    return list;
   },
 
   async getProductById(id: string): Promise<Product | null> {
     await delay(LATENCY);
-    const product = MOCK_PRODUCTS.find(p => p.id === id);
+    const product = mockProducts.find(p => p.id === id);
     return product ? { ...product } : null;
   },
 
   async getCategories(): Promise<string[]> {
     await delay(LATENCY / 2);
-    const categories = Array.from(new Set(MOCK_PRODUCTS.map(p => p.category)));
+    const categories = Array.from(new Set(mockProducts.map(p => p.category)));
     return ['Todos', ...categories];
+  },
+
+  async addProduct(newProduct: Product): Promise<void> {
+    await delay(LATENCY);
+    mockProducts.unshift(newProduct);
+    saveProducts();
+  },
+
+  async updateStock(id: string, newStock: number): Promise<void> {
+    await delay(200);
+    const product = mockProducts.find(p => p.id === id);
+    if (product) {
+      product.stock = newStock;
+      saveProducts();
+    }
   },
 
   async simulateCheckout(orderData: {
@@ -149,6 +186,16 @@ export const api = {
   }): Promise<Order> {
     await delay(1200); // Mais tempo para simular pagamento/processamento
     const orderId = `EMP-${Math.floor(100000 + Math.random() * 900000)}`;
+    
+    // Deduz estoque localmente
+    for (const item of orderData.items) {
+      const product = mockProducts.find(p => p.id === item.product.id);
+      if (product) {
+        product.stock = Math.max(0, product.stock - item.quantity);
+      }
+    }
+    saveProducts();
+
     return {
       id: orderId,
       date: new Date().toLocaleDateString('pt-BR'),

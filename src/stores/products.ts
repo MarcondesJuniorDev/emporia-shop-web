@@ -91,16 +91,18 @@ export const useProductStore = defineStore('products', () => {
     fetchProducts();
   });
 
-  function addLocalProduct(newProduct: Product) {
+  async function addLocalProduct(newProduct: Product) {
     products.value.unshift(newProduct);
+    await api.addProduct(newProduct);
   }
 
-  function updateLocalProductStock(id: string, newStock: number) {
+  async function updateLocalProductStock(id: string, newStock: number) {
     const p = products.value.find(item => item.id === id);
     if (p) p.stock = newStock;
     if (currentProduct.value && currentProduct.value.id === id) {
       currentProduct.value.stock = newStock;
     }
+    await api.updateStock(id, newStock);
   }
 
   return {
