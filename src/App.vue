@@ -9,9 +9,13 @@ import CartDrawer from './components/CartDrawer.vue'
     <!-- Header Global -->
     <Header />
 
-    <!-- Área de Conteúdo Principal -->
+    <!-- Área de Conteúdo Principal com Transição Fluida -->
     <main class="flex-1 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <RouterView />
+      <RouterView v-slot="{ Component }">
+        <transition name="page" mode="out-in">
+          <component :is="Component" />
+        </transition>
+      </RouterView>
     </main>
 
     <!-- Rodapé Minimalista -->
