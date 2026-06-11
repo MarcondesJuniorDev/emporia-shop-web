@@ -44,8 +44,8 @@ function applyPromo() {
 
 // Simulação de Timer Pix
 const pixCountdown = ref(300)
-let pixIntervalId: any = null
-let pixAutoApprovalTimeoutId: any = null
+let pixIntervalId: ReturnType<typeof setInterval> | undefined = undefined
+let pixAutoApprovalTimeoutId: ReturnType<typeof setTimeout> | undefined = undefined
 
 const formattedPixCountdown = computed(() => {
   const minutes = Math.floor(pixCountdown.value / 60)
@@ -68,7 +68,7 @@ function startPixTimer() {
 function stopPixTimer() {
   if (pixIntervalId) {
     clearInterval(pixIntervalId)
-    pixIntervalId = null
+    pixIntervalId = undefined
   }
 }
 

@@ -1,8 +1,16 @@
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import { RouterView } from 'vue-router'
-import Header from './components/Header.vue'
+import AppHeader from './components/AppHeader.vue'
 import CartDrawer from './components/CartDrawer.vue'
 import ToastContainer from './components/ToastContainer.vue'
+import { useAuthStore } from './stores/auth'
+
+const authStore = useAuthStore()
+
+onMounted(() => {
+  authStore.initAuth()
+})
 </script>
 
 <template>
@@ -11,7 +19,7 @@ import ToastContainer from './components/ToastContainer.vue'
     <ToastContainer />
 
     <!-- Header Global -->
-    <Header />
+    <AppHeader />
 
     <!-- Área de Conteúdo Principal com Transição Fluida -->
     <main class="flex-1 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
