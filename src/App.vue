@@ -23,8 +23,11 @@ import ToastContainer from './components/ToastContainer.vue'
     </main>
 
     <!-- Rodapé Minimalista -->
-    <footer class="border-t border-zinc-900 bg-zinc-950/60 py-6 text-center text-xs text-zinc-500">
+    <footer class="border-t border-zinc-900 bg-zinc-950/60 py-6 text-center text-xs text-zinc-500 space-y-2">
       <p>&copy; 2026 Emporia Shop. Todos os direitos reservados. Projeto Frontend de Demonstração.</p>
+      <p>
+        <router-link to="/admin" class="text-indigo-400 hover:text-indigo-300 font-semibold transition underline">Acessar Painel de Administração (/admin)</router-link>
+      </p>
     </footer>
 
     <!-- Carrinho Lateral -->

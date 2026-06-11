@@ -17,13 +17,6 @@ const categoriesWithFavorites = computed(() => {
   return [...productStore.categories, 'Favoritos']
 })
 
-const displayedProducts = computed(() => {
-  if (productStore.selectedCategory === 'Favoritos') {
-    return wishlistStore.items
-  }
-  return productStore.products
-})
-
 function formatCurrency(value: number) {
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
@@ -34,11 +27,13 @@ function formatCurrency(value: number) {
 function clearFilters() {
   productStore.selectedCategory = 'Todos'
   productStore.searchQuery = ''
+  productStore.priceRange = 2000
+  productStore.sortBy = 'default'
 }
 </script>
 
 <template>
-  <div class="space-y-12 pb-16">
+  <div class="space-y-8 pb-16">
     <!-- HERO BANNER -->
     <section class="relative overflow-hidden rounded-3xl border border-zinc-800/80 bg-zinc-950 px-6 py-16 text-center sm:px-12 sm:py-20 lg:px-16 shadow-[0_0_50px_rgba(99,102,241,0.05)]">
       <!-- Glow background decoration -->
@@ -81,7 +76,7 @@ function clearFilters() {
         <div>
           <h3 class="text-2xl font-bold text-white tracking-tight">Catálogo de Produtos</h3>
           <p class="text-sm text-zinc-500 mt-1">
-            Exibindo {{ displayedProducts.length }} itens em <span class="text-indigo-400 font-medium">{{ productStore.selectedCategory }}</span>
+            Exibindo {{ productStore.filteredProducts.length }} itens em <span class="text-indigo-400 font-medium">{{ productStore.selectedCategory }}</span>
           </p>
         </div>
 
@@ -101,6 +96,39 @@ function clearFilters() {
         </div>
       </div>
 
+      <!-- Barra de Filtros Avançados e Ordenação -->
+      <div class="flex flex-wrap items-center justify-between gap-4 bg-zinc-950/20 border border-zinc-900/80 p-4 rounded-2xl">
+        <!-- Range de Preço -->
+        <div class="flex items-center gap-3 flex-grow max-w-md min-w-[200px]">
+          <span class="text-xs font-semibold text-zinc-400">Preço Máximo:</span>
+          <input
+            type="range"
+            min="50"
+            max="2000"
+            step="50"
+            v-model.number="productStore.priceRange"
+            class="flex-1 accent-indigo-500 bg-zinc-900 h-1.5 rounded-lg appearance-none cursor-pointer"
+          />
+          <span class="text-xs font-bold text-indigo-400 min-w-[70px] text-right">
+            {{ formatCurrency(productStore.priceRange) }}
+          </span>
+        </div>
+
+        <!-- Ordenação -->
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold text-zinc-400">Ordenar por:</span>
+          <select
+            v-model="productStore.sortBy"
+            class="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 cursor-pointer transition"
+          >
+            <option value="default">Relevância</option>
+            <option value="price-asc">Menor Preço</option>
+            <option value="price-desc">Maior Preço</option>
+            <option value="rating">Melhor Avaliado</option>
+          </select>
+        </div>
+      </div>
+
       <!-- SKELETON LOADING -->
       <div v-if="productStore.loading" class="grid grid-cols-1 gap-y-10 gap-x-6 sm:grid-cols-2 lg:grid-cols-4">
         <div v-for="i in 8" :key="i" class="group relative flex flex-col space-y-3 animate-pulse">
@@ -112,17 +140,17 @@ function clearFilters() {
       </div>
 
       <!-- EMPTY STATE -->
-      <div v-else-if="displayedProducts.length === 0" class="text-center py-20 rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/20 backdrop-blur-sm">
+      <div v-else-if="productStore.filteredProducts.length === 0" class="text-center py-20 rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/20 backdrop-blur-sm">
         <svg class="mx-auto h-12 w-12 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
         <h3 class="mt-4 text-lg font-medium text-white">Nenhum produto encontrado</h3>
-        <p class="mt-2 text-sm text-zinc-500">
-          {{ productStore.selectedCategory === 'Favoritos' ? 'Sua lista de desejos está vazia. Adicione itens aos favoritos clicando no ícone de coração.' : 'Tente ajustar seus termos de busca ou mudar a categoria selecionada.' }}
+        <p class="mt-2 text-sm text-zinc-500 mb-6">
+          {{ productStore.selectedCategory === 'Favoritos' ? 'Sua lista de desejos está vazia ou os favoritos estão fora da faixa de preço selecionada.' : 'Tente ajustar seus termos de busca, filtros ou mudar a categoria selecionada.' }}
         </p>
         <button
           @click="clearFilters"
-          class="mt-6 inline-flex items-center justify-center rounded-xl bg-zinc-800 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-700 transition cursor-pointer"
+          class="inline-flex items-center justify-center rounded-xl bg-zinc-800 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-700 transition cursor-pointer"
         >
           Limpar Filtros
         </button>
@@ -131,7 +159,7 @@ function clearFilters() {
       <!-- GRID DE PRODUTOS -->
       <div v-else class="grid grid-cols-1 gap-y-10 gap-x-6 sm:grid-cols-2 lg:grid-cols-4 animate-fade-in">
         <div
-          v-for="product in displayedProducts"
+          v-for="product in productStore.filteredProducts"
           :key="product.id"
           class="group relative flex flex-col overflow-hidden rounded-2xl border border-zinc-900 bg-zinc-950/40 p-4 transition-all duration-300 hover:border-zinc-800 hover:bg-zinc-900/20 hover:shadow-[0_8px_30px_rgb(0,0,0,0.4)]"
         >

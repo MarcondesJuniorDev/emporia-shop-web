@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCartStore } from '../stores/cart'
 import { useAuthStore } from '../stores/auth'
+import { useToastStore } from '../stores/toast'
 import { api } from '../services/api'
 
 const cartStore = useCartStore()
 const authStore = useAuthStore()
+const toastStore = useToastStore()
 const router = useRouter()
 
 const currentStep = ref<number>(1) // 1: Entrega, 2: Pagamento, 3: Resumo
@@ -39,6 +41,67 @@ function applyPromo() {
     promoCode.value = ''
   }
 }
+
+// Simulação de Timer Pix
+const pixCountdown = ref(300)
+let pixIntervalId: any = null
+let pixAutoApprovalTimeoutId: any = null
+
+const formattedPixCountdown = computed(() => {
+  const minutes = Math.floor(pixCountdown.value / 60)
+  const seconds = pixCountdown.value % 60
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+})
+
+function startPixTimer() {
+  stopPixTimer()
+  pixCountdown.value = 300
+  pixIntervalId = setInterval(() => {
+    if (pixCountdown.value > 0) {
+      pixCountdown.value--
+    } else {
+      stopPixTimer()
+    }
+  }, 1000)
+}
+
+function stopPixTimer() {
+  if (pixIntervalId) {
+    clearInterval(pixIntervalId)
+    pixIntervalId = null
+  }
+}
+
+function copyPixKey() {
+  const key = '00020126580014br.gov.bcb.pix0136EMP-d73df9bd-c875-4309-8422-902544ce0e2a52040000530398654061899.005802BR5912EMPORIA SHOP6009Sao Paulo62070503***63046D3E'
+  navigator.clipboard.writeText(key)
+  toastStore.addToast('Código Pix copiado para área de transferência!', 'success')
+}
+
+function watchPixApproval() {
+  clearTimeout(pixAutoApprovalTimeoutId)
+  pixAutoApprovalTimeoutId = setTimeout(() => {
+    if (currentStep.value === 2 && paymentMethod.value === 'pix' && !isSubmitting.value) {
+      toastStore.addToast('Pagamento PIX detectado! Finalizando pedido...', 'success')
+      handlePlaceOrder()
+    }
+  }, 10000)
+}
+
+watch([currentStep, paymentMethod], ([step, method]) => {
+  if (step === 2 && method === 'pix') {
+    startPixTimer()
+    watchPixApproval()
+  } else {
+    stopPixTimer()
+    clearTimeout(pixAutoApprovalTimeoutId)
+  }
+})
+
+onUnmounted(() => {
+  stopPixTimer()
+  clearTimeout(pixAutoApprovalTimeoutId)
+})
 
 function formatCurrency(value: number) {
   return new Intl.NumberFormat('pt-BR', {
@@ -386,7 +449,13 @@ async function handlePlaceOrder() {
             </div>
 
             <!-- Detalhes PIX -->
-            <div v-else class="text-center py-6 space-y-4">
+            <div v-else class="text-center py-6 space-y-6 animate-fade-in">
+              <!-- Contador Regressivo Pix -->
+              <div class="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-400 border border-indigo-500/20">
+                <span class="animate-pulse">●</span>
+                Código expira em: <span class="font-mono font-bold ml-1">{{ formattedPixCountdown }}</span>
+              </div>
+
               <div class="mx-auto flex h-36 w-36 items-center justify-center rounded-2xl bg-white p-3 shadow-xl relative group">
                 <div class="absolute inset-0 border-2 border-indigo-500 rounded-2xl scale-[1.03] opacity-20 group-hover:opacity-40 transition"></div>
                 <!-- Mock QR Code em SVG -->
@@ -394,9 +463,35 @@ async function handlePlaceOrder() {
                   <path d="M5 5h30v30H5zm5 5v20h20V10zm55-5h30v30h-30zm5 5v20h20V10zM5 65h30v30H5zm5 5v20h20V70zm45-5h10v10H55zm10 10h10v10H65zm10-10h10v10H75zm10 10h10v10H85zm-20 10h10v10H65zm10 0h10v10H75zm-30-20h10v10H45zm10 10h10v10H55zm10-10h10v10H65zm10 0h10v10H75zm10 10h10v10H85z" />
                 </svg>
               </div>
-              <div class="space-y-1">
-                <h4 class="text-sm font-bold text-white">Escaneie o QR Code acima</h4>
-                <p class="text-xs text-zinc-500 max-w-xs mx-auto">Após escanear pelo aplicativo do seu banco, o pedido será aprovado e faturado imediatamente.</p>
+
+              <!-- Copiar Código Pix -->
+              <div class="space-y-3 max-w-sm mx-auto">
+                <div class="flex gap-2 bg-zinc-900 border border-zinc-800 rounded-xl p-1">
+                  <input
+                    type="text"
+                    readonly
+                    value="00020126580014br.gov.bcb.pix0136EMP-d73df9bd-c875-4309-8422-902544ce0e2a52"
+                    class="flex-1 bg-transparent px-3 text-[10px] text-zinc-400 overflow-ellipsis focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    @click="copyPixKey"
+                    class="bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer"
+                  >
+                    Copiar
+                  </button>
+                </div>
+
+                <div class="space-y-2">
+                  <p class="text-xs text-zinc-500">Escaneie o QR Code ou copie a chave Pix para pagar. O pagamento será aprovado automaticamente em 10 segundos!</p>
+                  <button
+                    type="button"
+                    @click="handlePlaceOrder"
+                    class="w-full text-xs font-bold text-indigo-400 hover:text-indigo-300 py-2 rounded-lg bg-indigo-500/10 border border-indigo-500/20 hover:bg-indigo-500/20 transition cursor-pointer"
+                  >
+                    Aprovar Pagamento Pix Manualmente (Acelerar)
+                  </button>
+                </div>
               </div>
             </div>
           </div>
